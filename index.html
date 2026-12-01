@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operation: Surprise Delivery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful cartoon flight school, cheeky radio chatter, never soppy
+   IDEA: a toy cockpit + mission folder; every screen is a sticker-book scene
+   PICTURE: canvas sky with a chubby orange chopper hauling 3 boxes in a net
+   COLOUR and TYPE: sky blue dominant, sunny orange chopper, hot pink accent; Fredoka + Nunito
+   LAYOUT: one 16:9 stage that scales to fit, dashboard strip and route map docked */
+:root{--sky:#4cb8ff;--sky2:#bfe8ff;--ink:#16324f;--card:#ffffff;--orange:#ff8a2a;--pink:#ff4f8b;--navy:#1f3b73;--gold:#ffc83d;--green:#3cc47c;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:linear-gradient(#2e9cf0,#8ad3ff);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:12px}
+#stage{position:relative;width:min(100%,1100px);aspect-ratio:16/9;border-radius:24px;overflow:hidden;box-shadow:0 18px 50px #0b3d6b55,0 0 0 6px #ffffffaa;background:var(--sky2)}
+@media(max-width:640px){#stage{aspect-ratio:auto;height:calc(100vh - 24px)}body{padding:8px}}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:clamp(14px,3vw,36px);text-align:center;overflow:auto}
+.screen.on{display:flex}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(28px,4.6vw,52px)}h2{font-size:clamp(22px,3.2vw,36px)}
+.btn{font:700 17px Fredoka,sans-serif;border:0;border-radius:999px;padding:12px 26px;min-height:46px;background:var(--orange);color:#fff;cursor:pointer;box-shadow:0 5px 0 #c85e0c;transition:transform .1s}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c85e0c}
+.btn:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.btn[disabled]{background:#9db3c8;box-shadow:0 5px 0 #6f8599;cursor:not-allowed}
+.btn.pink{background:var(--pink);box-shadow:0 5px 0 #b8295c}
+.sky-bg{background:linear-gradient(#5cc2ff,#c9ecff 70%,#9be08a 70%,#6cc865)}
+.cloudy::before,.cloudy::after{content:"";position:absolute;background:#fff;border-radius:999px;box-shadow:40px -18px 0 8px #fff,80px 0 0 0 #fff;width:90px;height:40px;opacity:.9;animation:drift 22s linear infinite}
+.cloudy::before{top:12%;left:-120px}.cloudy::after{top:30%;left:-160px;animation-duration:31s;animation-delay:-12s;transform:scale(.7)}
+@keyframes drift{to{left:110%}}
+/* briefing folder */
+.folder{position:relative;background:#f6e2b3;border-radius:6px 18px 18px 18px;padding:clamp(18px,3vw,34px);max-width:640px;width:100%;box-shadow:0 12px 0 #d9bd7c,0 20px 40px #0003;text-align:left}
+.folder::before{content:"";position:absolute;top:-22px;left:0;width:160px;height:26px;background:#f6e2b3;border-radius:10px 10px 0 0}
+.stamp{position:absolute;right:18px;top:14px;border:3px solid #e0393e;color:#e0393e;font:700 15px Fredoka;padding:2px 10px;border-radius:8px;transform:rotate(9deg);opacity:.85}
+.typed{font-size:clamp(16px,2vw,19px);min-height:5.5em;margin:14px 0 18px}
+.typed b{color:var(--pink)}
+.ctrl-hint{display:flex;gap:8px;flex-wrap:wrap;font-size:14px;margin-bottom:16px}
+.key{display:inline-block;background:#fff;border-radius:8px;padding:2px 9px;box-shadow:0 3px 0 #c8b07a;font-weight:800}
+/* boxes */
+.boxes{display:flex;gap:clamp(14px,4vw,48px);justify-content:center;flex-wrap:wrap;margin:18px 0}
+.box{position:relative;width:clamp(110px,16vw,160px);height:clamp(110px,16vw,150px);cursor:pointer;border:0;background:none;padding:0}
+.box:focus-visible{outline:3px solid var(--pink);outline-offset:6px;border-radius:12px}
+.box .body{position:absolute;inset:28% 0 0;border-radius:10px;box-shadow:inset 0 -10px 0 #0002,0 8px 14px #0003}
+.box .lid{position:absolute;left:-6%;right:-6%;top:16%;height:18%;border-radius:8px;box-shadow:inset 0 -5px 0 #0002;transition:transform .5s cubic-bezier(.3,1.6,.5,1);z-index:2}
+.box .tag{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font:700 12px Fredoka;background:#fff;padding:1px 8px;border-radius:6px;white-space:nowrap;z-index:3}
+.box:not(.open):not(.loaded):hover{animation:wiggle .5s}
+.box.loaded{transform:translateY(-12px) scale(.92);opacity:.7;transition:transform .4s cubic-bezier(.3,1.6,.5,1),opacity .4s;cursor:default}
+.box.loaded .tag{background:var(--green);color:#fff}
+.box .seal{position:absolute;right:-6px;top:22%;z-index:4;background:#e0393e;color:#fff;font:700 11px Fredoka;padding:2px 7px;border-radius:6px;transform:rotate(12deg);box-shadow:0 2px 0 #0003}
+@keyframes wiggle{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.box.open .lid{transform:translateY(-50px) rotate(-24deg)}
+.box .pop{position:absolute;left:50%;top:30%;font-size:54px;transform:translate(-50%,0) scale(0);transition:transform .6s .15s cubic-bezier(.3,1.8,.5,1);z-index:1}
+.box.open .pop{transform:translate(-50%,-80%) scale(1)}
+.b1 .body{background:repeating-radial-gradient(circle at 10px 10px,#fff 0 4px,transparent 5px 18px),#ff7eb0}.b1 .lid{background:#ff5c98}
+.b1 .body::after,.b1 .lid::after{content:"";position:absolute;left:44%;width:12%;top:0;bottom:0;background:#ffd84d}
+.b2 .body{background:repeating-linear-gradient(90deg,#d9a066 0 14px,#cf9459 14px 28px)}.b2 .lid{background:#c4874c}
+.b2 .body::after{content:"HOT!";position:absolute;left:50%;top:22%;transform:translateX(-50%) rotate(-8deg);border:3px solid #e0393e;color:#e0393e;font:700 16px Fredoka;padding:0 6px;border-radius:6px}
+.b3 .body{background:radial-gradient(#ffffff22 2px,transparent 3px) 0 0/16px 16px,#2a4d8f}.b3 .lid{background:#1f3b73}
+.b3 .body::after{content:"? ? ?";position:absolute;left:0;right:0;top:18%;color:var(--gold);font:700 22px Fredoka;letter-spacing:4px}
+.note{background:#fff;border-radius:16px;padding:12px 18px;max-width:640px;min-height:3.4em;box-shadow:0 6px 0 #0001;font-size:16px}
+.note b{font-family:Fredoka}
+.counter{font:600 15px Fredoka;margin:10px 0}
+/* game */
+#game{padding:0;display:none}
+#game.on{display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;pointer-events:none}
+.gauge{background:#0f2a48dd;color:#eaf6ff;border-radius:14px;padding:5px 12px;font:600 13px Fredoka;min-width:86px;text-align:left;border:2px solid #ffffff33}
+.gauge b{display:block;font-size:18px;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:7px;border-radius:9px;background:#ffffff33;margin-top:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green);border-radius:9px;transition:width .2s}
+.map{position:absolute;top:10px;right:10px;width:clamp(96px,13vw,138px);background:#fffbf0ee;border-radius:14px;padding:6px;box-shadow:0 4px 0 #0002;font:600 10px Fredoka}
+.map svg{width:100%;height:auto;display:block}
+.radio{position:absolute;top:10px;left:10px;max-width:min(62%,460px);background:#fff;border-radius:14px;padding:8px 12px;box-shadow:0 5px 0 #0002;text-align:left;font-size:14px;transform:translateY(-140%);transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.radio.show{transform:none}.radio b{font-family:Fredoka;color:var(--pink);display:block;font-size:12px}
+.topbtns{position:absolute;top:10px;right:calc(clamp(96px,13vw,138px) + 18px);display:flex;gap:6px}
+.ibtn{width:44px;height:44px;border-radius:50%;border:0;background:#fff;font-size:18px;cursor:pointer;box-shadow:0 4px 0 #0002}
+.touch{position:absolute;left:10px;bottom:74px;display:none;gap:8px}
+.touch.r{left:auto;right:10px}
+.touch button{width:58px;height:58px;border-radius:50%;border:0;background:#ffffffcc;font-size:24px;box-shadow:0 4px 0 #0003;touch-action:none;user-select:none;-webkit-user-select:none}
+@media (pointer:coarse){.touch{display:flex}}
+@media(max-width:640px){.hud{bottom:6px;gap:5px}.gauge{min-width:70px;padding:4px 8px}.gauge b{font-size:15px}.touch{bottom:96px}.radio{max-width:calc(100% - 130px)}}
+.overlay{position:absolute;inset:0;background:#0b2d4c99;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff}
+.overlay.on{display:flex}
+/* delivery */
+.scene{display:flex;gap:clamp(10px,3vw,34px);justify-content:center;align-items:flex-end;flex-wrap:wrap;margin:10px 0}
+.reveal{width:clamp(150px,24vw,250px);background:#fff;border-radius:20px;padding:12px;box-shadow:0 8px 0 #0001;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.reveal svg{width:100%;height:150px}
+.reveal p{font-size:13.5px;margin:6px 0 0}
+.reveal .box{margin-top:20px}
+.bloom{transform-origin:center;transform-box:fill-box;animation:bloom .7s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes bloom{from{transform:scale(0) rotate(-90deg)}}
+.steam{animation:steam 1.8s ease-in infinite;opacity:0}
+@keyframes steam{0%{transform:translateY(10px);opacity:0}40%{opacity:.8}100%{transform:translateY(-34px);opacity:0}}
+.spinin{transform-origin:center;transform-box:fill-box;animation:spinin 1s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes spinin{from{transform:scale(0) rotate(-540deg)}}
+.pass{margin-top:8px;width:100%;border:2px dashed #1f3b73;border-radius:10px;padding:6px 8px;text-align:left;font-size:11.5px;background:#f3f8ff;animation:unfold .6s .5s both}
+@keyframes unfold{from{transform:scaleY(0);opacity:0}}
+.pass h3{font-size:13px;color:var(--navy)}
+/* end */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:760px;width:100%;margin:16px 0}
+.stat{background:#fff;border-radius:14px;padding:8px;box-shadow:0 5px 0 #0001}
+.stat b{display:block;font:700 clamp(18px,2.6vw,26px) Fredoka;color:var(--navy);white-space:nowrap}
+.stat span{font-size:12.5px}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cheeky{background:var(--navy);color:#fff;border-radius:18px;padding:12px 20px;font:600 clamp(16px,2.2vw,21px) Fredoka;max-width:760px}
+.cheeky em{color:var(--gold);font-style:normal}
+.confetti{position:absolute;width:10px;height:14px;top:-20px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.heli-svg .rot{transform-origin:60px 14px;animation:rot .12s linear infinite}
+@keyframes rot{50%{transform:scaleX(.1)}}
+.heli-svg{animation:bob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- BRIEFING -->
+<section class="screen on sky-bg cloudy" id="brief">
+  <div class="folder">
+    <div class="stamp">TOP SECRET</div>
+    <h1>Operation: Surprise Delivery 🚁</h1>
+    <div class="typed" id="typed" aria-live="polite"></div>
+    <div class="ctrl-hint"><span><span class="key">↑</span><span class="key">W</span> climb</span><span><span class="key">↓</span><span class="key">S</span> descend</span><span><span class="key">→</span><span class="key">D</span> boost</span><span><span class="key">←</span><span class="key">A</span> ease off</span><span><span class="key">P</span> pause</span></div>
+    <button class="btn" id="accept">Accept mission</button>
+  </div>
+</section>
+
+<!-- HANGAR -->
+<section class="screen sky-bg cloudy" id="hangar">
+  <h2>Bengaluru Helipad · Cargo pickup</h2>
+  <p style="margin:6px 0 0">Three sealed mystery boxes are waiting. Tap each one to load it into the cargo net. No peeking: they only open in Ambala.</p>
+  <div class="boxes">
+    <button class="box b1" data-i="0" aria-label="Load box 1"><div class="lid"></div><div class="body"></div><div class="seal">SEALED</div><div class="tag">Box 1 · Handle with smiles</div></button>
+    <button class="box b2" data-i="1" aria-label="Load box 2"><div class="lid"></div><div class="body"></div><div class="seal">SEALED</div><div class="tag">Box 2 · Do not snack</div></button>
+    <button class="box b3" data-i="2" aria-label="Load box 3"><div class="lid"></div><div class="body"></div><div class="seal">SEALED</div><div class="tag">Box 3 · Contains nonsense</div></button>
+  </div>
+  <div class="note" id="hnote" aria-live="polite">Captain, these boxes are sealed by order of the co-pilot. Load all three. Opening them before Ambala is a court-martial offence.</div>
+  <div class="counter" id="hcount">Loaded: 0 / 3</div>
+  <button class="btn" id="takeoff" disabled>Load cargo &amp; take off 🚁</button>
+</section>
+
+<!-- GAME -->
+<section class="screen" id="game">
+  <canvas id="cv" width="960" height="540"></canvas>
+  <div class="radio" id="radio"><b id="rwho">ATC</b><span id="rmsg"></span></div>
+  <div class="topbtns"><button class="ibtn" id="pauseB" aria-label="Pause">⏸</button><button class="ibtn" id="muteB" aria-label="Sound on or off">🔊</button></div>
+  <div class="map"><svg id="map" viewBox="0 0 100 150" aria-label="Route map"></svg></div>
+  <div class="hud">
+    <div class="gauge">Altitude<b id="gAlt">0 ft</b></div>
+    <div class="gauge">Speed<b id="gSpd">0 km/h</b></div>
+    <div class="gauge">Fuel<b id="gFuel">100%</b><div class="bar"><i id="gFuelB" style="width:100%"></i></div></div>
+    <div class="gauge">Cargo<b id="gCargo">100%</b><div class="bar"><i id="gCargoB" style="width:100%"></i></div></div>
+    <div class="gauge">To Ambala<b id="gDist">2000 km</b></div>
+    <div class="gauge">Stars<b id="gStar">⭐ 0</b></div>
+  </div>
+  <div class="touch"><button data-k="up" aria-label="Climb">▲</button><button data-k="down" aria-label="Descend">▼</button></div>
+  <div class="touch r"><button data-k="left" aria-label="Ease off">◀</button><button data-k="right" aria-label="Boost">▶</button></div>
+  <div class="overlay" id="pauseO"><h2>Paused ☕</h2><p>The co-pilot is sipping chai. Take your time.</p><button class="btn" id="resume">Resume flight</button></div>
+</section>
+
+<!-- DELIVERY -->
+<section class="screen sky-bg" id="deliver">
+  <h2>Ambala · Delivery time</h2>
+  <p style="margin:6px 0 0">You made it! The seals are off. Tap each box to finally open it and see what you've been carrying.</p>
+  <div class="scene" id="dscene"></div>
+  <button class="btn pink" id="toEnd" disabled>View mission report</button>
+</section>
+
+<!-- END -->
+<section class="screen sky-bg cloudy" id="end">
+  <h1>Mission Complete! 🏅</h1>
+  <div class="stats" id="stats"></div>
+  <div class="cheeky">Delivery complete! Pilot's payment: <em>zero rupees</em>. Co-pilot's satisfaction: <em>100%</em>.</div>
+  <p style="margin:12px 0" id="rank"></p>
+  <button class="btn" id="again">Fly again</button>
+</section>
+
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const show=id=>{document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id))};
+
+/* ---------- sound ---------- */
+let AC=null,muted=false;
+function beep(f=660,d=.12,type='sine',v=.08){if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const chime=()=>{beep(784,.1);setTimeout(()=>beep(1046,.15),90)};
+$('#muteB').onclick=()=>{muted=!muted;$('#muteB').textContent=muted?'🔇':'🔊'};
+
+function confetti(n=60){const cols=['#ff4f8b','#ffc83d','#4cb8ff','#3cc47c','#ff8a2a'];const st=$('#stage');for(let i=0;i<n;i++){const c=document.createElement('i');c.className='confetti';c.style.left=Math.random()*100+'%';c.style.background=cols[i%5];c.style.animationDuration=(1.6+Math.random()*1.8)+'s';c.style.animationDelay=Math.random()*.4+'s';c.style.borderRadius=Math.random()<.5?'50%':'2px';st.appendChild(c);setTimeout(()=>c.remove(),4000)}}
+
+/* ---------- briefing ---------- */
+const brief="Captain Prateek, you have <b>3 mystery deliveries</b> waiting. Fly from <b>Bengaluru</b> to <b>Ambala</b> and deliver all 3 packages! Dodge storm clouds, birds and runaway kites. Grab ⭐ stars, ⛽ fuel and ☕ chai on the way. Good luck. Don't eat the cargo.";
+{let i=0;const el=$('#typed');const plain=brief;const tick=()=>{i+=2;let out='',vis=0,tag=false;for(const ch of plain){if(ch==='<')tag=true;if(tag||vis<i)out+=ch;if(!tag)vis++;if(ch==='>')tag=false}el.innerHTML=out;if(vis>i)setTimeout(tick,22)};tick()}
+$('#accept').onclick=()=>{chime();show('hangar')};
+
+/* ---------- hangar ---------- */
+const peek=[
+ "<b>Box 1 loaded.</b> Label says <i>\"This side up.\"</i> It's surprisingly light and smells like a good day. Keep it upright, Captain.",
+ "<b>Box 2 loaded.</b> It's… warm? And smells suspiciously delicious. Strict instruction: whatever this is, it is <i>not</i> a mid-flight snack.",
+ "<b>Box 3 loaded.</b> Taped shut with a note: <i>\"Nice try, Captain. All three open in Ambala.\"</i> It's rattling suspiciously."
+];
+let opened=new Set();
+document.querySelectorAll('#hangar .box').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(opened.has(i)){$('#hnote').innerHTML='Hands off, Captain! That one is sealed until Ambala. 🔒';beep(220,.12,'square',.05);return}opened.add(i);b.classList.add('loaded');b.querySelector('.tag').textContent=`Box ${i+1} · Loaded ✓`;$('#hnote').innerHTML=peek[i];chime();confetti(12);$('#hcount').textContent=`Loaded: ${opened.size} / 3`;if(opened.size===3){$('#takeoff').disabled=false;$('#hcount').textContent='All three boxes sealed and netted. Contents classified until Ambala!'}});
+$('#takeoff').onclick=()=>{show('game');startFlight()};
+
+/* ---------- flight ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');const W=960,H=540,GROUND=H-78;
+const TOTAL=2000,LEN=36000;
+const cities=[
+ {n:'Bengaluru',km:0,e:'🌳',lx:77.6,ly:12.97,msg:["Bengaluru Tower","Captain Prateek, cleared for takeoff. Reminder: the boxes are cargo, not catering. And no peeking."]},
+ {n:'Hyderabad',km:500,e:'🍛',lx:78.47,ly:17.38,msg:["Hyderabad ATC","Biryani aroma detected at 3,000 ft. Stay strong, Captain. Eyes on the sky."]},
+ {n:'Nagpur',km:920,e:'🍊',lx:79.08,ly:21.15,msg:["Nagpur Checkpoint","Zero Mile crossed! You are now officially in the middle of India. Orange you proud?"]},
+ {n:'Bhopal',km:1220,e:'🌊',lx:77.41,ly:23.26,msg:["Bhopal ATC","Lakes on your left, lakes on your right. Please do not attempt a water landing."]},
+ {n:'Agra',km:1620,e:'🕌',lx:78.0,ly:27.18,msg:["Agra Checkpoint","The Taj says hi. It also says: do not land on it."]},
+ {n:'Delhi',km:1800,e:'🚦',lx:77.2,ly:28.6,msg:["Delhi ATC","Heavy traffic below. For once you're above it. Smug mode: ON."]},
+ {n:'Ambala',km:2000,e:'✈️',lx:76.78,ly:30.38,msg:["Ambala Approach","Air Force town on the radar. They'll be judging your landing. No pressure."]}
+];
+const chatter=[
+ ["Cabin","Box 1 report: slightly windswept, still fabulous. Don't ask how we know."],
+ ["Cabin","Box 2 status: still warm. Very tempting. Still sealed. Resist."],
+ ["Cabin","Box 3 is giggling. That's apparently normal."],
+ ["Co-pilot","If you see a kite, it's not a bird. If you see a bird, it's not a kite. Avoid both."],
+ ["Cabin","Captain, Box 2 would like a smoother ride."],
+ ["Co-pilot","Still no peeking. I can see you thinking about it."],
+ ["Co-pilot","Fun fact: helicopters can't do loop-de-loops. Please don't check."]
+];
+const keys={up:0,down:0,left:0,right:0};
+const km={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right'};
+addEventListener('keydown',e=>{if(km[e.key]){keys[km[e.key]]=1;if($('#game').classList.contains('on'))e.preventDefault()}if((e.key==='p'||e.key==='P')&&G&&G.phase!=='done')togglePause()});
+addEventListener('keyup',e=>{if(km[e.key])keys[km[e.key]]=0});
+document.querySelectorAll('.touch button').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();keys[k]=1},off=e=>{e.preventDefault();keys[k]=0};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)});
+
+let G=null,raf=0,last=0;
+function startFlight(){
+ G={phase:'fly',x:0,t:0,hx:230,hy:260,vy:0,tilt:0,speed:0,fuel:100,cargo:100,stars:0,hits:0,dodged:0,chai:0,cans:0,emerg:0,bounces:0,objs:[],spawn:1,cityIdx:1,shake:0,rope:44,landV:0,landed:0,pad:null,flash:0,chat:0,groundMsg:0,paused:false,landRating:''};
+ G.bg=Array.from({length:9},(_,i)=>({x:Math.random()*W,y:40+Math.random()*220,s:.5+Math.random()*.8,p:.15+Math.random()*.35}));
+ radio(...cities[0].msg);drawMap();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+let rT=0,rQ=[];
+function radio(who,msg){rQ.push([who,msg]);if(!rT)nextRadio()}
+function nextRadio(){const m=rQ.shift();if(!m){rT=0;$('#radio').classList.remove('show');return}$('#rwho').textContent='📻 '+m[0];$('#rmsg').textContent=m[1];$('#radio').classList.add('show');beep(1200,.05,'square',.03);rT=setTimeout(()=>{$('#radio').classList.remove('show');rT=setTimeout(nextRadio,350)},3800)}
+function togglePause(){if(!G)return;G.paused=!G.paused;$('#pauseO').classList.toggle('on',G.paused);if(!G.paused){last=performance.now()}}
+$('#pauseB').onclick=togglePause;$('#resume').onclick=togglePause;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.paused&&G.phase==='fly'&&$('#game').classList.contains('on'))togglePause()});
+
+function spawn(){
+ const p=G.x/LEN,r=Math.random();let o;
+ if(r<.22+p*.12)o={k:'storm',x:W+80,y:70+Math.random()*(GROUND-200),r:44};
+ else if(r<.36+p*.12)o={k:'bird',x:W+40,y:60+Math.random()*(GROUND-140),r:18,vx:-60-Math.random()*60,ph:Math.random()*6};
+ else if(r<.46+p*.1)o={k:'kite',x:W+40,y:GROUND-150+Math.random()*90,r:18,ph:Math.random()*6};
+ else if(r<.72)o={k:'star',x:W+30,y:60+Math.random()*(GROUND-130),r:16};
+ else if(r<.88)o={k:'fuel',x:W+30,y:80+Math.random()*(GROUND-150),r:18};
+ else o={k:'chai',x:W+30,y:80+Math.random()*(GROUND-150),r:16};
+ G.objs.push(o);
+}
+function loop(now){
+ raf=requestAnimationFrame(loop);
+ let dt=Math.min(.05,(now-last)/1000);last=now;
+ if(G.paused)return;
+ G.t+=dt;update(dt);render();
+}
+function update(dt){
+ const g=G;
+ // horizontal speed
+ if(g.phase==='fly'){
+  const target=keys.right?300:keys.left?120:190;g.speed+=(target-g.speed)*Math.min(1,dt*2);
+  g.x+=g.speed*dt;
+  g.fuel-=dt*(keys.right?2:1.15);
+  if(g.fuel<=0){g.fuel=55;g.emerg++;radio('Chaiwala Drone','Emergency refuel delivered! +55 fuel, −1 dignity. Pick up ⛽ cans, Captain.')}
+  if(g.fuel<20&&!g.lowWarn){g.lowWarn=1;radio('Co-pilot','Fuel is low! Grab a ⛽ can.')}if(g.fuel>35)g.lowWarn=0;
+  g.spawn-=dt*(g.speed/190);if(g.spawn<=0){spawn();g.spawn=.75+Math.random()*.7-(g.x/LEN)*.25}
+  g.chat-=dt;if(g.chat<=0){g.chat=24+Math.random()*10;if(g.t>8)radio(...chatter[Math.floor(Math.random()*chatter.length)])}
+  // cities
+  const kmNow=g.x/LEN*TOTAL,c=cities[g.cityIdx];
+  if(c&&kmNow>=c.km-55&&!c.gate){c.gate=1;g.objs.push({k:'gate',x:W+60,y:200,r:70,city:c});g.objs.push({k:'town',x:W+60,city:c})}
+  if(kmNow>=TOTAL){g.phase='landing';g.objs=g.objs.filter(o=>(o.k==='town'&&o.city.n==='Ambala')||(o.k!=='town'&&o.x<g.hx-40));radio('Ambala Tower','Welcome to Ambala, Captain! Cargo winched in. Ease ↓ gently onto the helipad.');g.pad={x:W+120};g.cityIdx=7;drawMap()}
+ } else if(g.phase==='landing'){
+  g.speed=Math.max(0,g.speed-dt*90);
+  if(g.pad.x>620)g.pad.x-=Math.max(60,g.speed)*dt;
+  g.rope=Math.max(0,g.rope-dt*30);
+  if(keys.right)g.hx=Math.min(W-80,g.hx+160*dt);if(keys.left)g.hx=Math.max(80,g.hx-160*dt);else if(!keys.right)g.hx+=(g.pad.x-g.hx)*Math.min(1,dt*.7);
+ }
+ // vertical
+ let tv=keys.up?-210:keys.down?190:22;
+ if(g.phase==='landing'&&!keys.up&&g.hy>GROUND-110)tv=Math.min(tv,keys.down?110:30);
+ if(g.phase==='done')tv=0;
+ if(g.phase!=='done')g.vy+=(tv-g.vy)*Math.min(1,dt*4);
+ g.hy+=g.vy*dt;
+ const tt=g.phase==='fly'?(g.speed-190)/600+.06:g.phase==='landing'?(keys.right?.12:keys.left?-.12:0):0;g.tilt+=(tt-g.tilt)*Math.min(1,dt*3);
+ if(g.hy<70){g.hy=70;g.vy=Math.max(0,g.vy)}
+ const skid=g.hy+30+(g.phase==='fly'?g.rope:g.rope);
+ if(g.phase==='landing'&&g.pad.x<=640){
+  const onPad=Math.abs(g.hx-g.pad.x)<75;
+  if(g.hy+30>=GROUND-8){
+   if(onPad){
+    if(g.vy>150){g.vy=-140;g.bounces++;g.shake=.3;beep(160,.15,'sawtooth');radio('Ambala Tower','Bit firm, Captain! Let it settle — tap ↓ softly.')}
+    else{g.landV=g.vy;g.hy=GROUND-38;g.vy=0;g.phase='done';g.landRating=g.landV<60&&!g.bounces?'Butter 🧈':g.bounces?'Bouncy 😅':'Solid 👍';chime();confetti(50);radio('Ambala Tower','Touchdown confirmed! Rotors cooling. Cargo intact. Welcome to Ambala!');setTimeout(()=>{show('deliver');buildDelivery()},3200)}
+   } else {g.hy=GROUND-40;g.vy=-110;g.shake=.2;if(G.t-g.groundMsg>3){g.groundMsg=G.t;radio('Ambala Tower',"That's a mustard field, Captain. The helipad is the big H.")}}
+  }
+ } else if(g.phase!=='done'&&skid>=GROUND-4){
+  g.hy=GROUND-4-30-g.rope;g.vy=-120;g.shake=.15;
+  if(G.t-g.groundMsg>4){g.groundMsg=G.t;radio('Co-pilot','Captain, that was a field. Altitude, please!')}
+ }
+ // objects
+ const sp=g.speed;
+ for(const o of g.objs){
+  o.x-=sp*dt*(o.k==='town'?.55:1);
+  if(o.k==='bird'){o.x+=o.vx*dt;o.ph+=dt*5;o.y+=Math.sin(o.ph)*30*dt}
+  if(o.k==='kite'){o.ph+=dt*2;o.y+=Math.sin(o.ph)*40*dt}
+  if(o.hit||o.k==='town')continue;
+  if(o.k==='gate'){if(!o.passed&&o.x<g.hx){o.passed=1;const inside=Math.abs(g.hy-o.y)<o.r;if(inside){g.stars+=3;chime()}radio(...o.city.msg);if(inside)setTimeout(()=>radio('Checkpoint',`${o.city.n} gate cleared! +3 ⭐`),50);g.cityIdx++;drawMap()}continue}
+  // collision with heli body or cargo bundle
+  const dx=o.x-g.hx,dy=o.y-g.hy,dy2=o.y-(g.hy+30+g.rope);
+  const hitR=o.r+24;
+  if(dx*dx+dy*dy<hitR*hitR||(g.rope>10&&dx*dx+dy2*dy2<(o.r+16)**2)){
+   o.hit=1;
+   if(o.k==='star'){g.stars++;beep(988,.1);beep(1318,.12)}
+   else if(o.k==='fuel'){g.fuel=Math.min(100,g.fuel+30);g.cans++;beep(523,.1);beep(784,.14)}
+   else if(o.k==='chai'){g.chai++;g.fuel=Math.min(100,g.fuel+10);beep(700,.1);if(g.chai===1||g.chai%3===0)radio('Co-pilot','Chai break! Morale +10, fuel +10.')}
+   else{const dmg=o.k==='storm'?5:3;g.cargo=Math.max(60,g.cargo-dmg);g.hits++;g.shake=.35;g.flash=.25;beep(140,.25,'sawtooth',.06);
+    const m={storm:'Turbulence! Box 1 is doing a little dance.',bird:'Bird bonk! The bird is fine. The bird is offended.',kite:"Tangled in a kite! Somewhere below: \"Kai po che!\""}[o.k];radio('Cabin',m)}
+  }
+ }
+ for(const o of g.objs){if(o.k==='storm'&&!o.hit&&!o.counted&&o.x<g.hx-60){o.counted=1;g.dodged++}}
+ g.objs=g.objs.filter(o=>o.x>-200&&!(o.hit&&o.k!=='storm'));
+ g.objs.forEach(o=>{if(o.k==='storm'&&o.hit&&o.x<-150)o.gone=1});
+ g.shake=Math.max(0,g.shake-dt);g.flash=Math.max(0,g.flash-dt);
+ hud();
+}
+function hud(){
+ const g=G,kmLeft=Math.max(0,TOTAL-g.x/LEN*TOTAL);
+ $('#gAlt').textContent=Math.max(0,Math.round((GROUND-g.hy-30)*22)).toLocaleString()+' ft';
+ $('#gSpd').textContent=Math.round(g.speed*1.3)+' km/h';
+ $('#gFuel').textContent=Math.round(g.fuel)+'%';$('#gFuelB').style.width=g.fuel+'%';$('#gFuelB').style.background=g.fuel<25?'#ff4f4f':g.fuel<50?'#ffc83d':'#3cc47c';
+ $('#gCargo').textContent=Math.round(g.cargo)+'%';$('#gCargoB').style.width=g.cargo+'%';
+ $('#gDist').textContent=Math.round(kmLeft)+' km';$('#gStar').textContent='⭐ '+g.stars;
+ if(Math.floor(g.t*4)%2===0)moveMapHeli();
+}
+/* map */
+function mp(c){return[18+(c.lx-76.5)*24,142-(c.ly-12.5)*7.4]}
+function drawMap(){
+ const pts=cities.map(mp);
+ let s=`<path d="M8 146 C4 110 14 80 10 52 C6 30 30 6 54 4 C70 3 92 16 94 40 C96 70 80 96 66 120 C58 134 40 150 30 148Z" fill="#cdeec0" stroke="#8ccf7c"/>`;
+ s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#ff4f8b" stroke-width="1.8" stroke-dasharray="3 2.5"/>`;
+ cities.forEach((c,i)=>{const[x,y]=pts[i];const done=i<G.cityIdx;s+=`<circle cx="${x}" cy="${y}" r="${i===0||i===6?3.6:2.6}" fill="${done?'#3cc47c':'#fff'}" stroke="#1f3b73" stroke-width="1"/>`;s+=`<text x="${x+(i===2?-5:5)}" y="${y+3}" font-size="8" text-anchor="${i===2?'end':'start'}" fill="#16324f">${c.n.slice(0,i===0?3:4)}</text>`});
+ s+=`<text id="mh" font-size="12" text-anchor="middle" dominant-baseline="middle">🚁</text>`;
+ $('#map').innerHTML=s;moveMapHeli();
+}
+function moveMapHeli(){const el=document.getElementById('mh');if(!el)return;const k=Math.min(TOTAL,G.x/LEN*TOTAL);let i=0;while(i<cities.length-2&&k>cities[i+1].km)i++;const a=cities[i],b=cities[i+1],f=Math.min(1,(k-a.km)/(b.km-a.km));const[ax,ay]=mp(a),[bx,by]=mp(b);el.setAttribute('x',ax+(bx-ax)*f);el.setAttribute('y',ay+(by-ay)*f)}
+
+/* ---------- drawing ---------- */
+function cloud(x,y,s,col='#fff'){ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,22*s,0,7);ctx.arc(x+24*s,y-12*s,26*s,0,7);ctx.arc(x+50*s,y,22*s,0,7);ctx.arc(x+25*s,y+6*s,22*s,0,7);ctx.fill()}
+function storm(o){const x=o.x-25,y=o.y;ctx.save();if(o.hit)ctx.globalAlpha=.5;cloud(x-20,y,1.3,'#5d6b82');cloud(x-14,y-6,1.1,'#76839a');
+ if(Math.floor(G.t*3+o.y)%3===0){ctx.strokeStyle='#ffe14d';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x+10,y+22);ctx.lineTo(x,y+42);ctx.lineTo(x+14,y+42);ctx.lineTo(x+2,y+66);ctx.stroke()}
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+10,y,4,0,7);ctx.arc(x+34,y,4,0,7);ctx.fill();ctx.fillStyle='#223';ctx.fillRect(x+8,y+12,30,3);ctx.restore()}
+function emoji(e,x,y,s=30){ctx.font=`${s}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e,x,y)}
+function heli(x,y,tilt,t,rope,spinning=1){
+ ctx.save();ctx.translate(x,y);ctx.rotate(tilt);
+ // cargo net
+ if(rope>2){const sw=Math.sin(t*2.2)*6;ctx.strokeStyle='#5a4632';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-4,20);ctx.lineTo(-14+sw,20+rope);ctx.moveTo(4,20);ctx.lineTo(14+sw,20+rope);ctx.stroke();
+  const bx=sw,by=20+rope;[['#ff7eb0',-16],['#d9a066',-2],['#2a4d8f',12]].forEach(([c,o],i)=>{ctx.fillStyle=c;ctx.fillRect(bx+o-6,by-4+(i===1?-3:0),13,13);ctx.fillStyle='#ffffff88';ctx.fillRect(bx+o-6,by-4+(i===1?-3:0),13,3)});ctx.strokeStyle='#5a463288';ctx.lineWidth=1;ctx.strokeRect(bx-23,by-8,41,19)}
+ // tail
+ ctx.fillStyle='#ff8a2a';ctx.beginPath();ctx.moveTo(-20,-8);ctx.lineTo(-82,-4);ctx.lineTo(-82,2);ctx.lineTo(-20,6);ctx.fill();
+ ctx.fillStyle='#e86f12';ctx.beginPath();ctx.moveTo(-82,-4);ctx.lineTo(-92,-22);ctx.lineTo(-84,-22);ctx.lineTo(-74,-3);ctx.fill();
+ const ta=t*40*spinning;ctx.strokeStyle='#33475e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-84+Math.cos(ta)*12,-10+Math.sin(ta)*12);ctx.lineTo(-84-Math.cos(ta)*12,-10-Math.sin(ta)*12);ctx.stroke();ctx.fillStyle='#33475e';ctx.beginPath();ctx.arc(-84,-10,3,0,7);ctx.fill();
+ // skids
+ ctx.strokeStyle='#33475e';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-14,18);ctx.lineTo(-18,30);ctx.moveTo(16,18);ctx.lineTo(20,30);ctx.moveTo(-34,30);ctx.lineTo(34,30);ctx.quadraticCurveTo(42,30,44,24);ctx.stroke();
+ // body
+ const gr=ctx.createLinearGradient(0,-26,0,24);gr.addColorStop(0,'#ffb067');gr.addColorStop(1,'#f07614');ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(0,0,40,24,0,0,7);ctx.fill();
+ ctx.fillStyle='#ffffff55';ctx.beginPath();ctx.ellipse(-8,-13,22,6,-.1,0,7);ctx.fill();
+ // window + pilot
+ ctx.fillStyle='#9fe0ff';ctx.beginPath();ctx.ellipse(18,-4,18,15,0,-1.7,1.4);ctx.lineTo(10,8);ctx.fill();
+ ctx.fillStyle='#8a5a3c';ctx.beginPath();ctx.arc(14,-3,8,0,7);ctx.fill();
+ ctx.fillStyle='#1d2a3a';ctx.fillRect(11,-6,11,4);ctx.fillStyle='#1d2a3a';ctx.beginPath();ctx.arc(14,-9,8,Math.PI,0);ctx.fill();
+ ctx.strokeStyle='#5a3a26';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(17,0,3,.2,2.6);ctx.stroke();
+ ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.ellipse(26,-10,4,6,.5,0,7);ctx.fill();
+ // stripe + name
+ ctx.fillStyle='#1f3b73';ctx.fillRect(-36,6,48,5);ctx.fillStyle='#fff';ctx.font='bold 8px Fredoka,sans-serif';ctx.textAlign='left';ctx.fillText('PRATEEK-1',-34,-2);
+ // mast + rotor
+ ctx.fillStyle='#33475e';ctx.fillRect(-3,-32,6,10);
+ const a=t*28*spinning,L=74;ctx.fillStyle='#33475e22';ctx.beginPath();ctx.ellipse(0,-33,L,4,0,0,7);ctx.fill();
+ ctx.strokeStyle='#22344a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-L*Math.cos(a),-33);ctx.lineTo(L*Math.cos(a),-33);ctx.moveTo(-L*Math.sin(a),-33);ctx.lineTo(L*Math.sin(a),-33);ctx.stroke();
+ ctx.fillStyle='#22344a';ctx.beginPath();ctx.arc(0,-33,4,0,7);ctx.fill();
+ ctx.restore();
+}
+function town(o){const x=o.x,base=GROUND+4;ctx.save();
+ const hs=[50,80,62,96,58,74,44];hs.forEach((h,i)=>{ctx.fillStyle=['#a9b9d6','#c0cde3','#9fb0cf'][i%3];ctx.fillRect(x-120+i*34,base-h,30,h);ctx.fillStyle='#ffffffaa';for(let r=10;r<h-6;r+=14)for(let c=5;c<26;c+=10)ctx.fillRect(x-120+i*34+c,base-h+r,5,6)});
+ ctx.fillStyle='#fff';ctx.strokeStyle='#1f3b73';ctx.lineWidth=3;const sw=Math.max(110,o.city.n.length*13+44);ctx.beginPath();ctx.roundRect(x-sw/2,base-150,sw,34,10);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#1f3b73';ctx.fillRect(x-2,base-116,4,20);ctx.font='bold 17px Fredoka,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#16324f';ctx.fillText(o.city.n,x+12,base-133);emoji(o.city.e,x-sw/2+18,base-133,18);ctx.restore()}
+function gate(o){ctx.save();ctx.lineWidth=10;ctx.strokeStyle=o.passed?'#3cc47c':'#ffc83d';ctx.setLineDash([16,10]);ctx.beginPath();ctx.ellipse(o.x,o.y,26,o.r,0,0,7);ctx.stroke();ctx.setLineDash([]);emoji('🎈',o.x,o.y-o.r-16,26);emoji('🎈',o.x,o.y+o.r+16,26);ctx.restore()}
+function render(){
+ const g=G,p=Math.min(1,g.x/LEN);
+ ctx.save();if(g.shake>0)ctx.translate((Math.random()-.5)*10*g.shake*3,(Math.random()-.5)*10*g.shake*3);
+ // sky shifts from morning blue to golden afternoon
+ const sk=ctx.createLinearGradient(0,0,0,GROUND);sk.addColorStop(0,`hsl(${205-p*12},85%,${62-p*4}%)`);sk.addColorStop(1,`hsl(${200-p*160},${80-p*10}%,${88-p*6}%)`);ctx.fillStyle=sk;ctx.fillRect(-20,-20,W+40,H+40);
+ ctx.fillStyle='#fff3a6';ctx.beginPath();ctx.arc(820-p*200,90+p*40,40,0,7);ctx.fill();ctx.fillStyle='#ffe25a';ctx.beginPath();ctx.arc(820-p*200,90+p*40,30,0,7);ctx.fill();
+ g.bg.forEach(c=>{c.x-=g.speed*c.p*(1/60);if(c.x<-140){c.x=W+60;c.y=40+Math.random()*220}ctx.globalAlpha=.75;cloud(c.x,c.y,c.s);ctx.globalAlpha=1});
+ // hills
+ ctx.fillStyle='#8fd47e';ctx.beginPath();ctx.moveTo(0,GROUND);for(let x=0;x<=W;x+=20)ctx.lineTo(x,GROUND-40-Math.sin((x+g.x*.3)/90)*22-Math.sin((x+g.x*.3)/37)*8);ctx.lineTo(W,GROUND);ctx.fill();
+ g.objs.filter(o=>o.k==='town').forEach(town);
+ // ground
+ ctx.fillStyle='#6cc865';ctx.fillRect(0,GROUND,W,H-GROUND);
+ const off=(g.x)%120;for(let i=-1;i<10;i++){const x=i*120-off;ctx.fillStyle=i%2?'#7ed36f':'#5fbf58';ctx.fillRect(x,GROUND+8,110,14);ctx.fillStyle='#3e9a47';ctx.beginPath();ctx.arc(x+60,GROUND+2,9,0,7);ctx.fill();ctx.fillStyle='#7a5230';ctx.fillRect(x+58,GROUND+6,4,8)}
+ // helipad
+ if(g.pad){const x=g.pad.x;ctx.fillStyle='#4a5568';ctx.beginPath();ctx.ellipse(x,GROUND-2,82,13,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 20px Fredoka';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('H',x,GROUND-2);ctx.fillStyle='#ff4f8b';ctx.fillRect(x+92,GROUND-60,4,58);ctx.beginPath();ctx.moveTo(x+96,GROUND-60);ctx.lineTo(x+126,GROUND-52);ctx.lineTo(x+96,GROUND-44);ctx.fill();ctx.font='bold 13px Fredoka';ctx.fillStyle='#16324f';ctx.fillText('AMBALA',x,GROUND+24)}
+ // objects
+ for(const o of g.objs){if(o.k==='storm')storm(o);else if(o.k==='gate')gate(o);else if(o.k==='bird'){ctx.save();ctx.translate(o.x,o.y);ctx.scale(1,1);emoji('🐦',0,0,30);ctx.restore()}else if(o.k==='kite'){ctx.strokeStyle='#ffffff99';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(o.x,o.y+12);ctx.quadraticCurveTo(o.x+30,o.y+80,o.x+10,GROUND);ctx.stroke();emoji('🪁',o.x,o.y,32)}else if(o.k!=='town'){const b=Math.sin(g.t*4+o.x*.05)*4;emoji({star:'⭐',fuel:'⛽',chai:'☕'}[o.k],o.x,o.y+b,o.k==='star'?28:30)}}
+ heli(g.hx,g.hy,g.tilt,g.t,g.rope,g.phase==='done'?Math.max(0,1-(g.t-(g.doneT??(g.doneT=g.t)))/3):1);
+ if(g.flash>0){ctx.fillStyle=`rgba(255,255,255,${g.flash})`;ctx.fillRect(-20,-20,W+40,H+40)}
+ if(g.phase==='landing'&&g.pad&&g.pad.x<=640){ctx.fillStyle='#16324fcc';ctx.font='bold 16px Fredoka';ctx.textAlign='center';ctx.fillText('Line up over the H with ◀ ▶, ease down with ▼',W/2,GROUND+50)}
+ ctx.restore();
+}
+
+/* ---------- delivery ---------- */
+const reveals=[
+ {t:'Flowers',svg:()=>{let s='<svg viewBox="0 0 200 150">';s+='<path d="M70 150 L100 70 L130 150Z" fill="#ffd6e7" stroke="#ff7eb0" stroke-width="2"/>';[[100,72],[78,60],[122,58],[92,40],[112,42],[66,82],[134,80]].forEach(([x,y],i)=>{s+=`<line x1="100" y1="120" x2="${x}" y2="${y}" stroke="#3cae5a" stroke-width="3"/>`});
+   [[100,72,'#ff4f8b'],[78,60,'#ffc83d'],[122,58,'#ff8a2a'],[92,40,'#ff7eb0'],[112,42,'#ffc83d'],[66,82,'#ff4f8b'],[134,80,'#c77dff']].forEach(([x,y,c],i)=>{s+=`<g class="bloom" style="animation-delay:${i*.12}s">`;for(let k=0;k<6;k++)s+=`<ellipse cx="${x}" cy="${y-8}" rx="5" ry="9" fill="${c}" transform="rotate(${k*60} ${x} ${y})"/>`;s+=`<circle cx="${x}" cy="${y}" r="5" fill="#ffe25a"/></g>`});
+   s+='<path d="M86 118 q14 10 28 0 l-6 12 h-16z" fill="#ff4f8b"/></svg>';return s},
+  p:()=>`Delivered: one cheerful bouquet, ${G.cargo>=95?'perfectly intact':'fully intact*'}.${G.cargo<95?' <br><small>*one petal resigned somewhere over Nagpur.</small>':''}`},
+ {t:'Paneer Tikka',svg:()=>`<svg viewBox="0 0 200 150"><ellipse cx="100" cy="118" rx="84" ry="20" fill="#e9eef5"/><ellipse cx="100" cy="114" rx="70" ry="14" fill="#fff"/><line x1="22" y1="100" x2="178" y2="88" stroke="#a5743f" stroke-width="4" stroke-linecap="round"/>${[[40,'#f6d38a'],[62,'#3cae5a'],[84,'#f6d38a'],[106,'#c6587a'],[128,'#f6d38a'],[150,'#3cae5a']].map(([x,c],i)=>`<g class="bloom" style="animation-delay:${i*.1}s"><rect x="${x-10}" y="${83-i*1.2}" width="20" height="20" rx="4" fill="${c}"/>${c==='#f6d38a'?`<path d="M${x-8} ${88-i*1.2} l16 0 M${x-8} ${95-i*1.2} l16 0" stroke="#7a3d14" stroke-width="2.5" opacity=".7"/>`:''}</g>`).join('')}<ellipse cx="160" cy="122" rx="16" ry="7" fill="#7fcf6b"/>${[60,95,130].map((x,i)=>`<path class="steam" style="animation-delay:${i*.5}s" d="M${x} 70 q-8 -10 0 -20 q8 -10 0 -20" stroke="#b8c4d4" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('')}<text x="150" y="40" font-family="Fredoka" font-size="14" fill="#ff8a2a">tssss…</text></svg>`,
+  p:()=>`Delivered: Paneer Tikka, still warm, with mint chutney. Pilot swears he didn't take a bite.${G.chai?` Pilot did have ${G.chai} chai${G.chai>1?'s':''}, though.`:''}`},
+ {t:'Surprise',svg:()=>`<svg viewBox="0 0 200 150"><g class="spinin"><path d="M100 70 C70 50 30 52 6 62 C34 64 50 70 62 80 C40 78 22 82 12 88 C42 86 66 88 84 86Z" fill="#ffc83d" stroke="#c99413" stroke-width="2"/><path d="M100 70 C130 50 170 52 194 62 C166 64 150 70 138 80 C160 78 178 82 188 88 C158 86 134 88 116 86Z" fill="#ffc83d" stroke="#c99413" stroke-width="2"/><circle cx="100" cy="78" r="20" fill="#1f3b73" stroke="#ffc83d" stroke-width="4"/><text x="100" y="85" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="20" fill="#ffc83d">P</text></g><text x="100" y="128" text-anchor="middle" font-family="Fredoka" font-size="13" fill="#1f3b73">Honorary Golden Wings</text><text x="100" y="144" text-anchor="middle" font-family="Nunito" font-size="10" fill="#557">for flying 2,000 km for one plate of paneer</text></svg>`,
+  p:()=>`<div class="pass"><h3>🎫 Keepsake boarding pass · BLR → AMB</h3>Passenger: Captain Prateek · Seat: the pilot's (no window, sorry) · Class: Economy-minus, no snacks · Perk: one lifetime coupon for "co-pilot picks the music". Non-negotiable.<br><b>P.S.</b> Thanks for always showing up, even when it's 2,000 km away.</div>`}
+];
+let delivered=new Set();
+function buildDelivery(){
+ delivered=new Set();$('#toEnd').disabled=true;
+ $('#dscene').innerHTML=reveals.map((r,i)=>`<div class="reveal" id="rv${i}"><button class="box b${i+1}" data-i="${i}" aria-label="Deliver box ${i+1}"><div class="lid"></div><div class="body"></div><div class="tag">Box ${i+1} · tap to deliver</div></button></div>`).join('');
+ document.querySelectorAll('#dscene .box').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(delivered.has(i))return;delivered.add(i);b.classList.add('open');chime();confetti(30);
+  setTimeout(()=>{$('#rv'+i).innerHTML=`<h3>${['🌷','🍢','🎁'][i]} ${reveals[i].t}</h3>${reveals[i].svg()}<p>${reveals[i].p()}</p>`;if(delivered.size===3){$('#toEnd').disabled=false;radio('Ambala Tower','All three packages delivered. Outstanding work, Captain.')}},500)});
+}
+$('#toEnd').onclick=()=>{buildEnd();show('end');confetti(90);chime()};
+
+/* ---------- end ---------- */
+function buildEnd(){
+ const g=G,m=Math.floor(g.t/60),s=Math.round(g.t%60);
+ const items=[[`${m}m ${String(s).padStart(2,'0')}s`,'Flight time'],['2,000 km','Distance flown'],['⭐ '+g.stars,'Stars collected'],[g.dodged,'Storm clouds dodged'],[g.hits,'Bonks and bumps'],[Math.round(g.cargo)+'%','Cargo condition'],[g.chai+' ☕','Chai breaks'],[g.landRating,'Landing']];
+ $('#stats').innerHTML=items.map(([b,t])=>`<div class="stat"><b>${b}</b><span>${t}${t==='Bonks and bumps'&&g.emerg?` · ${g.emerg} drone refuel${g.emerg>1?'s':''}`:''}</span></div>`).join('');
+ const score=g.cargo/20+Math.min(5,g.stars/8)-g.bounces*.3;const r=Math.max(1,Math.min(5,Math.round(score/2)));
+ const titles=['Enthusiastic Trainee','Kite Magnet','Reliable Flyboy','Sky Delivery Specialist','Legendary Paneer Pilot'];
+ $('#rank').innerHTML=`Pilot rating: <b>${'⭐'.repeat(r)}${'☆'.repeat(5-r)}</b> · Rank: <b>${titles[r-1]}</b>`;
+}
+$('#again').onclick=()=>{cities.forEach(c=>delete c.gate);opened=new Set();document.querySelectorAll('#hangar .box').forEach((b,i)=>{b.classList.remove('open','loaded');b.querySelector('.tag').textContent=['Box 1 · Handle with smiles','Box 2 · Do not snack','Box 3 · Contains nonsense'][i]});$('#takeoff').disabled=true;$('#hcount').textContent='Loaded: 0 / 3';$('#hnote').textContent='Captain, these boxes are sealed by order of the co-pilot. Load all three. Opening them before Ambala is a court-martial offence.';cancelAnimationFrame(raf);show('hangar')};
+}
+</script>
+</body>
+</html>
